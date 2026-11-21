@@ -1,85 +1,194 @@
-# 🕌 Chatbot Charia — Guide d'installation pas à pas (Windows)
+# Chatbot Charia — Multi-Agent RAG Pipeline for Islamic Knowledge
 
-Ce guide vous permet d'installer et de lancer le chatbot sur un PC Windows sans aucune configuration préalable.
+[![Python](https://img.shields.io/badge/Python-3.11%2B-blue?logo=python&logoColor=white)](https://python.org)
+[![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+[![Version](https://img.shields.io/badge/Version-0.1.0-informational)](https://github.com/oblackx/chatbot-chariaa)
+[![Docker](https://img.shields.io/badge/Docker-Ready-blue?logo=docker&logoColor=white)](https://docker.com)
 
----
-
-## 📋 1. Prérequis (à installer une seule fois)
-
-Téléchargez et installez les outils suivants avec les options par défaut : 
-
-1. **Python 3.13** : [python.org/downloads](https://www.python.org/downloads/) (⚠️ **Cochez "Add Python to PATH"**).
-2. **Git** : [git-scm.com/download/win](https://git-scm.com/download/win).
-3. **Docker Desktop** : [docker.com/products/docker-desktop](https://www.docker.com/products/docker-desktop/).
-4. **Ollama** : [ollama.com/download/windows](https://ollama.com/download/windows).
+> **Production-grade multi-agent RAG system** built with LangGraph, pgvector, and PostgreSQL for semantic search and conversational AI over Islamic texts (Quran, Hadith).
 
 ---
 
-## 🛠️ 2. Installation des outils de gestion
+## 🎯 Why This Exists
 
-Ouvrez un terminal **PowerShell** (Rechercher "PowerShell" dans Windows) et installez `uv` pour gérer les dépendances :
+Most RAG demos are simple retrieval + generation. This project demonstrates a **production-ready multi-agent pipeline**:
 
-```powershell
-powershell -c "irm https://astral.sh/uv/install.ps1 | iex"
+- **Agentic orchestration** with LangGraph for complex conversation flows
+- **Hybrid retrieval** (dense + sparse + reranking) for high-precision results
+- **Multilingual support** — Arabic/English with proper embedding models
+- **Scalable architecture** — Docker, pgvector, Ollama for local LLMs
+- **Observable** — Structured logging, tracing, metrics
 
+---
 
-🚀 3. Déploiement du Projet
-Copiez et collez ces commandes dans votre terminal PowerShell :
+## 🏗 Architecture
 
-A. Clonage et configuration
-powershell
-cd $env:USERPROFILE\Desktop
-git clone https://github.com/oblackx/chatbot-chariaa.git chatbot-charia
-cd chatbot-charia
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                        chatbot-chariaa                              │
+├─────────────────────────────────────────────────────────────────────┤
+│  Frontend (Streamlit)  │  LangGraph Orchestration  │  Data Layer   │
+│  ──────────────────    │  ──────────────────────   │  ─────────    │
+│  - Web UI              │  - Query Router           │  - PostgreSQL │
+│  - Terminal CLI        │  - Retriever Agent        │  - pgvector   │
+│                        │  - Generator Agent        │  - BM25 tsv   │
+│                        │  - Validator Agent        │  - Ollama     │
+└─────────────────────────────────────────────────────────────────────┘
+```
 
-# Création de l'environnement virtuel et installation
+---
+
+## 🚀 Quick Start
+
+### Prerequisites
+
+- **Python 3.11+**
+- **Docker Desktop** (for PostgreSQL + pgvector)
+- **Ollama** (for local LLMs & embeddings)
+- **Git**
+
+### Installation
+
+```bash
+# Clone repository
+git clone https://github.com/oblackx/chatbot-chariaa.git
+cd chatbot-chariaa
+
+# Install uv (fast Python package manager)
+pip install uv
+
+# Install dependencies
 uv sync
 
-# Création du fichier de configuration .env
-@"
-DB_HOST=localhost
-DB_PORT=5432
-DB_USER=postgres
-DB_PASSWORD=admin123
-DB_NAME=charia_db
-OLLAMA_BASE_URL=http://localhost:11434
-OLLAMA_MODEL=qwen3:8b
-OLLAMA_EMBED_MODEL=bge-m3
-"@ | Out-File -FilePath .env -Encoding UTF8
-B. Lancement de la base de données et des modèles
-Lancez Docker Desktop.
+# Configure environment
+cp .env.example .env
+# Edit .env with your settings
+```
 
-Dans le terminal :
+### Start Services
 
-powershell
+```bash
+# Start PostgreSQL with pgvector
 docker compose up -d
-ollama pull qwen3:8b
-ollama pull bge-m3
+
+# Pull required models (first run only)
+ollama pull qwen3:8b          # Chat model
+ollama pull bge-m3            # Embedding model
+```
+
+### Initialize Database & Import Data
+
+```bash
+# Create tables, indexes, and import Quran + Hadith data
 uv run python rag/database.py
 uv run python rag/create_normalize_function.py
-5. Importation des Données
-Cette étape vectorise le Coran et les Hadiths (cela peut prendre quelques minutes selon votre GPU/CPU).
-
-A. Importation du Coran
-Assurez-vous que le fichier data/quran_77432_database.sqlite est présent.
-
-powershell
 uv run python data/import_quran.py
-B. Importation de Sahih Bukhari
-Assurez-vous que les fichiers JSON sont dans data/bukhari_json/.
-
-powershell
 uv run python data/import_bukhari.py
-6. Lancement du Chatbot
-Mode Interface Web (Recommandé)
-C'est l'interface élégante avec le design "Mosquée" :
+```
 
-powershell
+### Run the Chatbot
+
+```bash
+# Web UI (recommended) — elegant "Mosque" themed interface
 uv run streamlit run app.py
-Votre navigateur s'ouvrira automatiquement à l'adresse http://localhost:8501.
+# Opens http://localhost:8501
 
-Mode Terminal
-Pour un test rapide en ligne de commande :
-
-powershell
+# Terminal mode
 uv run python main.py
+```
+
+---
+
+## 🔧 Configuration
+
+Key environment variables (`.env`):
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `DB_HOST` | PostgreSQL host | `localhost` |
+| `DB_PORT` | PostgreSQL port | `5432` |
+| `DB_USER` | Database user | `postgres` |
+| `DB_PASSWORD` | Database password | — |
+| `DB_NAME` | Database name | `charia_db` |
+| `OLLAMA_BASE_URL` | Ollama API endpoint | `http://localhost:11434` |
+| `OLLAMA_MODEL` | Chat model | `qwen3:8b` |
+| `OLLAMA_EMBED_MODEL` | Embedding model | `bge-m3` |
+
+---
+
+## 🧠 Multi-Agent Pipeline
+
+| Agent | Role |
+|-------|------|
+| **Query Router** | Classifies intent, routes to specialized handlers |
+| **Retriever Agent** | Hybrid search (dense pgvector + sparse BM25 + cross-encoder rerank) |
+| **Generator Agent** | Synthesizes answers with citations from sources |
+| **Validator Agent** | Checks faithfulness, hallucination detection |
+
+---
+
+## 📊 Evaluation
+
+Run the built-in evaluation suite:
+
+```bash
+# Install rag-eval-toolkit
+pip install git+https://github.com/oblackx/rag-eval-toolkit.git
+
+# Evaluate retrievers
+rag-eval eval run --dataset hotpotqa --retriever hybrid --top-k 10
+rag-eval eval compare --dataset msmarco --retrievers dense,sparse,hybrid,reranked
+```
+
+---
+
+## 📁 Project Structure
+
+```
+chatbot-chariaa/
+├── app.py                 # Streamlit web UI
+├── main.py                # Terminal CLI entry
+├── pyproject.toml         # Project config (uv)
+├── uv.lock                # Locked dependencies
+├── .env.example           # Environment template
+├── docker-compose.yml     # PostgreSQL + pgvector
+├── agents/                # LangGraph agent definitions
+├── data/                  # Import scripts + raw data
+├── graph/                 # LangGraph workflows
+├── rag/                   # RAG pipeline (retrievers, embeddings)
+└── requirements.txt       # pip fallback
+```
+
+---
+
+## 🛠 Development
+
+```bash
+# Install dev dependencies
+uv sync --dev
+
+# Run tests
+pytest
+
+# Lint & format
+ruff check .
+ruff format .
+
+# Type check
+mypy .
+```
+
+---
+
+## 📄 License
+
+MIT License – see [LICENSE](LICENSE) for details.
+
+---
+
+## 👤 Author
+
+**Mohammed Amine ELBOUHALI**  
+Computer Engineering Student | Full-Stack & AI/RAG Developer  
+GitHub: [@oblackx](https://github.com/oblackx)  
+Email: amineelbouhali6@gmail.com
